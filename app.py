@@ -695,11 +695,13 @@ def render_best_price_card(cheapest: PerfumeProduct):
         col_img, col_info = st.columns([1, 3.5], gap="medium")
 
         with col_img:
-            if cheapest.image_url:
-                try:
-                    st.image(cheapest.image_url, width=180)
-                except Exception:
-                    pass  # Silently ignore broken images
+            if cheapest.image_url and cheapest.image_url.startswith("http"):
+                st.markdown(
+                    f'<img src="{cheapest.image_url}" width="180" '
+                    'style="border-radius:10px; background:#fff; padding:8px; max-height:180px; width:auto; object-fit:contain;" '
+                    'onerror="this.style.display=\'none\'">',
+                    unsafe_allow_html=True
+                )
 
         with col_info:
             st.subheader("🏆 Mejor precio encontrado")
@@ -728,11 +730,12 @@ def render_product_card(p: PerfumeProduct):
     """Render a single product card using only native Streamlit components."""
     with st.container(border=True):
         # Product image
-        if p.image_url:
-            try:
-                st.image(p.image_url, use_container_width=True)
-            except Exception:
-                pass  # Silently ignore broken images
+        if p.image_url and p.image_url.startswith("http"):
+            st.markdown(
+                f'<img src="{p.image_url}" style="width:100%; border-radius:8px; background:#fff; padding:6px; object-fit:contain;" '
+                'onerror="this.style.display=\'none\'">',
+                unsafe_allow_html=True
+            )
 
         st.write(p.name)
 
