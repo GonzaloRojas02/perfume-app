@@ -6,12 +6,12 @@ import streamlit as st
 import pandas as pd
 from scraper import search_perfumes, PerfumeProduct
 
-# Page config
+# Page config - no native sidebar, we build our own filter panel
 st.set_page_config(
     page_title="Perfume Price Comparison - Argentina",
     page_icon="🌸",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 # Custom CSS - Modern dark theme with violet accent
@@ -20,8 +20,104 @@ st.markdown("""
 /* Hide Streamlit default UI */
 #MainMenu { visibility: hidden; }
 footer { visibility: hidden; }
-header { visibility: hidden; }
 .stDeployButton { display: none; }
+
+/* Style the native Streamlit header (toolbar) to match our dark theme */
+header[data-testid="stHeader"] {
+    background: var(--bg-primary) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    height: 3rem !important;
+}
+
+/* Hide the Streamlit toolbar buttons */
+header[data-testid="stHeader"] > div:first-child {
+    display: none !important;
+}
+
+/* ===== CUSTOM FILTER PANEL STYLES ===== */
+.filter-panel {
+    background: #16161e !important;
+    border: 1px solid var(--border-color) !important;
+    border-right: 2px solid var(--accent-violet) !important;
+    border-radius: var(--radius-md) !important;
+    padding: 1rem !important;
+    height: fit-content;
+    max-height: calc(100vh - 8rem) !important;
+    overflow-y: auto !important;
+}
+
+.filter-panel .sidebar-section-title {
+    color: var(--text-secondary) !important;
+    font-weight: 600 !important;
+    font-size: 0.7rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0.75rem 0 0.35rem !important;
+}
+
+.filter-panel .sidebar-section-title:first-child {
+    margin-top: 0 !important;
+}
+
+/* Ensure filter panel widgets match theme */
+.filter-panel .stMultiSelect > div > div,
+.filter-panel .stSelectbox > div > div,
+.filter-panel .stNumberInput > div > div > input {
+    background-color: var(--bg-input) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-sm) !important;
+    color: var(--text-primary) !important;
+}
+
+.filter-panel .stMultiSelect > div > div:focus-within,
+.filter-panel .stSelectbox > div > div:focus-within,
+.filter-panel .stNumberInput > div > div > input:focus {
+    border-color: var(--accent-violet-border) !important;
+    box-shadow: 0 0 0 2px var(--accent-violet-light) !important;
+}
+
+.filter-panel .stCheckbox label {
+    color: var(--text-primary) !important;
+    font-size: 0.85rem !important;
+}
+
+/* Hamburger button styling */
+button[key="toggle_filters_btn"] {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    color: var(--text-primary) !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    padding: 0.5rem 0.85rem !important;
+    height: auto !important;
+    min-height: 44px !important;
+    white-space: nowrap !important;
+    box-shadow: var(--shadow-sm) !important;
+    transition: var(--transition) !important;
+    width: 100% !important;
+    justify-content: center !important;
+}
+
+button[key="toggle_filters_btn"]:hover {
+    background: var(--bg-card-hover) !important;
+    border-color: var(--accent-violet-border) !important;
+    color: var(--accent-violet) !important;
+    box-shadow: var(--shadow-md) !important;
+}
+
+button[key="toggle_filters_btn"]:focus-visible {
+    outline: 2px solid var(--accent-violet) !important;
+    outline-offset: 2px !important;
+}
+
+@media (max-width: 768px) {
+    button[key="toggle_filters_btn"] {
+        padding: 0.4rem 0.6rem !important;
+        font-size: 0.75rem !important;
+        min-height: 40px !important;
+    }
+}
 
 /* Root variables for theme - Violet + Grays */
 :root {
@@ -156,61 +252,6 @@ header { visibility: hidden; }
 
 .search-btn-wrapper .stButton > button[kind="primary"]:active {
     transform: translateY(0) !important;
-}
-
-/* ===== SIDEBAR ===== */
-section[data-testid="stSidebar"] {
-    background: var(--bg-card) !important;
-    border-right: 1px solid var(--border-color);
-}
-
-section[data-testid="stSidebar"] .stMarkdown h2,
-section[data-testid="stSidebar"] .stMarkdown h3 {
-    color: var(--text-primary) !important;
-}
-
-.sidebar-section-title {
-    color: var(--text-secondary) !important;
-    font-weight: 600 !important;
-    font-size: 0.7rem !important;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin: 0.75rem 0 0.35rem !important;
-}
-
-.sidebar-section-title:first-child {
-    margin-top: 0 !important;
-}
-
-section[data-testid="stSidebar"] .stMultiSelect > div > div,
-section[data-testid="stSidebar"] .stSelectbox > div > div {
-    background-color: var(--bg-input) !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: var(--radius-sm) !important;
-    color: var(--text-primary) !important;
-}
-
-section[data-testid="stSidebar"] .stMultiSelect > div > div:focus-within,
-section[data-testid="stSidebar"] .stSelectbox > div > div:focus-within {
-    border-color: var(--accent-violet-border) !important;
-    box-shadow: 0 0 0 2px var(--accent-violet-light) !important;
-}
-
-section[data-testid="stSidebar"] .stNumberInput > div > div > input {
-    background-color: var(--bg-input) !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: var(--radius-sm) !important;
-    color: var(--text-primary) !important;
-}
-
-section[data-testid="stSidebar"] .stNumberInput > div > div > input:focus {
-    border-color: var(--accent-violet-border) !important;
-    box-shadow: 0 0 0 2px var(--accent-violet-light) !important;
-}
-
-section[data-testid="stSidebar"] .stCheckbox label {
-    color: var(--text-primary) !important;
-    font-size: 0.85rem !important;
 }
 
 /* ===== STORE BADGES ===== */
@@ -871,69 +912,121 @@ def main():
         st.session_state.last_query = ""
     if "last_stores" not in st.session_state:
         st.session_state.last_stores = []
+    if "filters_open" not in st.session_state:
+        st.session_state.filters_open = True  # Start with filters open
 
-    # Header
-    st.markdown('''
+    # Initialize filter widgets with stable keys in session_state
+    if "filter_stores" not in st.session_state:
+        st.session_state.filter_stores = []
+    if "filter_sort_by" not in st.session_state:
+        st.session_state.filter_sort_by = "Precio (menor a mayor)"
+    if "filter_min_price" not in st.session_state:
+        st.session_state.filter_min_price = 0
+    if "filter_max_price" not in st.session_state:
+        st.session_state.filter_max_price = 1000000
+    if "filter_selected_ml" not in st.session_state:
+        st.session_state.filter_selected_ml = "Todas"
+    if "filter_hide_decants" not in st.session_state:
+        st.session_state.filter_hide_decants = True
+
+    # Top row: Hamburger button on the left, title centered
+    left_col, center_col, right_col = st.columns([2, 8, 2], gap="medium")
+
+    with left_col:
+        # Hamburger button to toggle filter panel
+        hamburger_label = "✕ Cerrar filtros" if st.session_state.filters_open else "☰ Filtros"
+        if st.button(hamburger_label, key="toggle_filters_btn", use_container_width=True, help="Abrir/cerrar panel de filtros"):
+            st.session_state.filters_open = not st.session_state.filters_open
+            st.rerun()
+
+    with center_col:
+        # Header - centered
+        st.markdown('''
 <div class="app-header">
     <h1 class="app-title">🌸 Perfume Price Comparison</h1>
     <p class="app-subtitle">Buscá y compará precios de perfumes en tiendas de Argentina</p>
 </div>
 ''', unsafe_allow_html=True)
 
-    # Sidebar - Filters
-    with st.sidebar:
-        st.markdown('<div class="sidebar-section-title">Tiendas</div>', unsafe_allow_html=True)
-        stores = st.multiselect(
-            "Tiendas a buscar",
-            options=ALL_STORES,
-            default=[],
-            help="Seleccioná una o más tiendas para comparar. Vacío = buscar en todas.",
-            label_visibility="collapsed"
-        )
+    # Main layout: filter panel + results area
+    if st.session_state.filters_open:
+        # Split layout: filters (1/4) | results (3/4)
+        col_filtros, col_resultados = st.columns([1, 3], gap="large")
+    else:
+        # Full width results, but we still need a placeholder for filters
+        col_filtros, col_resultados = st.columns([0.001, 3], gap="large")
 
-        st.markdown('<div class="sidebar-section-title">Orden</div>', unsafe_allow_html=True)
-        sort_by = st.selectbox(
-            "Ordenar por",
-            options=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"],
-            index=0,
-            label_visibility="collapsed"
-        )
+    # ===== FILTER PANEL =====
+    with col_filtros:
+        if st.session_state.filters_open:
+            with st.container(border=True):
+                st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
 
-        st.markdown('<div class="sidebar-section-title">Rango de precio</div>', unsafe_allow_html=True)
-        min_price = st.number_input("Precio mínimo (ARS)", min_value=0, value=0, step=10000, label_visibility="collapsed", placeholder="Mínimo")
-        max_price = st.number_input("Precio máximo (ARS)", min_value=0, value=1000000, step=10000, label_visibility="collapsed", placeholder="Máximo")
+                st.markdown('<div class="sidebar-section-title">Tiendas</div>', unsafe_allow_html=True)
+                stores = st.multiselect(
+                    "Tiendas a buscar",
+                    options=ALL_STORES,
+                    default=st.session_state.filter_stores,
+                    help="Seleccioná una o más tiendas para comparar. Vacío = buscar en todas.",
+                    label_visibility="collapsed",
+                    key="filter_stores"
+                )
 
-        st.markdown('<div class="sidebar-section-title">Presentación</div>', unsafe_allow_html=True)
-        ml_options = ["Todas", "15 ml", "30 ml", "50 ml", "60 ml", "75 ml", "90 ml", "100 ml", "125 ml", "150 ml", "200 ml"]
-        selected_ml = st.selectbox("Filtrar por tamaño", options=ml_options, label_visibility="collapsed")
+                st.markdown('<div class="sidebar-section-title">Orden</div>', unsafe_allow_html=True)
+                sort_by = st.selectbox(
+                    "Ordenar por",
+                    options=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"],
+                    index=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"].index(st.session_state.filter_sort_by),
+                    label_visibility="collapsed",
+                    key="filter_sort_by"
+                )
 
-        st.markdown('<div class="sidebar-section-title">Opciones</div>', unsafe_allow_html=True)
-        hide_decants = st.checkbox("Ocultar decants", value=True, help="Oculta productos que contengan 'decant' en el nombre")
+                st.markdown('<div class="sidebar-section-title">Rango de precio</div>', unsafe_allow_html=True)
+                min_price = st.number_input("Precio mínimo (ARS)", min_value=0, value=st.session_state.filter_min_price, step=10000, label_visibility="collapsed", placeholder="Mínimo", key="filter_min_price")
+                max_price = st.number_input("Precio máximo (ARS)", min_value=0, value=st.session_state.filter_max_price, step=10000, label_visibility="collapsed", placeholder="Máximo", key="filter_max_price")
 
-    # Main search area - single search bar with form for Enter-key support
-    st.markdown('<div class="search-bar-wrapper">', unsafe_allow_html=True)
-    with st.form("search_form", clear_on_submit=False):
-        st.markdown('<div class="search-form">', unsafe_allow_html=True)
-        col1, col2 = st.columns([5, 1])
+                st.markdown('<div class="sidebar-section-title">Presentación</div>', unsafe_allow_html=True)
+                ml_options = ["Todas", "15 ml", "30 ml", "50 ml", "60 ml", "75 ml", "90 ml", "100 ml", "125 ml", "150 ml", "200 ml"]
+                selected_ml = st.selectbox("Filtrar por tamaño", options=ml_options, index=ml_options.index(st.session_state.filter_selected_ml), label_visibility="collapsed", key="filter_selected_ml")
 
-        with col1:
-            st.markdown('<div class="search-input-wrapper">', unsafe_allow_html=True)
-            query = st.text_input(
-                "Buscar perfume",
-                value=st.session_state.get("search_query", ""),
-                placeholder="Ej: Dior Sauvage, Bleu de Chanel, Acqua di Gio...",
-                label_visibility="collapsed",
-                key="search_query"
-            )
-            st.markdown('</div>', unsafe_allow_html=True)
+                st.markdown('<div class="sidebar-section-title">Opciones</div>', unsafe_allow_html=True)
+                hide_decants = st.checkbox("Ocultar decants", value=st.session_state.filter_hide_decants, help="Oculta productos que contengan 'decant' en el nombre", key="filter_hide_decants")
 
-        with col2:
-            st.markdown('<div class="search-btn-wrapper">', unsafe_allow_html=True)
-            search_clicked = st.form_submit_button("🔍 Buscar", type="primary", use_container_width=True)
-            st.markdown('</div>', unsafe_allow_html=True)
+                st.markdown('</div>', unsafe_allow_html=True)
+        else:
+            # Filters closed - use stored values
+            stores = st.session_state.filter_stores
+            sort_by = st.session_state.filter_sort_by
+            min_price = st.session_state.filter_min_price
+            max_price = st.session_state.filter_max_price
+            selected_ml = st.session_state.filter_selected_ml
+            hide_decants = st.session_state.filter_hide_decants
+
+    # ===== RESULTS AREA =====
+    with col_resultados:
+        # Main search area - single search bar with form for Enter-key support
+        st.markdown('<div class="search-bar-wrapper">', unsafe_allow_html=True)
+        with st.form("search_form", clear_on_submit=False):
+            st.markdown('<div class="search-form">', unsafe_allow_html=True)
+            col1, col2 = st.columns([5, 1])
+
+            with col1:
+                st.markdown('<div class="search-input-wrapper">', unsafe_allow_html=True)
+                query = st.text_input(
+                    "Buscar perfume",
+                    value=st.session_state.get("search_query", ""),
+                    placeholder="Ej: Dior Sauvage, Bleu de Chanel, Acqua di Gio...",
+                    label_visibility="collapsed",
+                    key="search_query"
+                )
+                st.markdown('</div>', unsafe_allow_html=True)
+
+            with col2:
+                st.markdown('<div class="search-btn-wrapper">', unsafe_allow_html=True)
+                search_clicked = st.form_submit_button("🔍 Buscar", type="primary", use_container_width=True)
+                st.markdown('</div>', unsafe_allow_html=True)
 
         st.markdown('</div>', unsafe_allow_html=True)
-    st.markdown('</div>', unsafe_allow_html=True)
 
     # Execute search when form submitted
     if search_clicked:
