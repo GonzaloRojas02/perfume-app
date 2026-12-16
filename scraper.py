@@ -67,6 +67,114 @@ class PerfumeProduct:
         }
 
 
+def extract_product_image(card, base_url: str) -> Optional[str]:
+    """
+    Extract product image URL from a product card using multiple strategies.
+    Prioritizes actual product photos over placeholders/spinners/logos.
+
+    Strategies (in order):
+    1. JSON-LD Product schema (image field)
+    2. data-lazy-src attribute
+    3. data-src attribute
+    4. data-srcset attribute (first URL)
+    5. picture > source tags (srcset)
+    6. Standard img src attribute
+    7. Meta tags (og:image, twitter:image) in card
+    """
+    import json
+
+    # Helper to check if URL is a valid product image (not placeholder/logo/spinner)
+    def is_valid_product_image(url: str) -> bool:
+        if not url:
+            return False
+        url_lower = url.lower()
+        # Filter out common placeholder/spinner/logo patterns
+        bad_patterns = [
+            'placeholder', 'spinner', 'loading', 'lazyload', 'blank',
+            'transparent', 'logo', 'icon', 'sprite', 'avatar',
+            'no-image', 'noimage', 'default', 'coming-soon',
+            'data:image/', 'base64,', '.svg', 'pixel.gif', '1x1',
+        ]
+        for pattern in bad_patterns:
+            if pattern in url_lower:
+                return False
+        # Must be a reasonable image URL
+        if not (url_lower.startswith('http') or url_lower.startswith('//') or url_lower.startswith('/')):
+            return False
+        return True
+
+    # Helper to normalize URL
+    def normalize_url(url: str) -> str:
+        if not url:
+            return None
+        if url.startswith('//'):
+            return 'https:' + url
+        if url.startswith('/'):
+            return base_url.rstrip('/') + url
+        if not url.startswith('http'):
+            return base_url.rstrip('/') + '/' + url
+        return url
+
+    # Strategy 1: JSON-LD Product schema
+    script_tags = card.find_all('script', type='application/ld+json')
+    for script in script_tags:
+        if script.string:
+            try:
+                data = json.loads(script.string)
+                # Handle both single object and array
+                items = data if isinstance(data, list) else [data]
+                for item in items:
+                    if isinstance(item, dict) and item.get('@type') == 'Product':
+                        image = item.get('image')
+                        if image:
+                            if isinstance(image, list):
+                                for img in image:
+                                    if is_valid_product_image(img):
+                                        return normalize_url(img)
+                            elif is_valid_product_image(image):
+                                return normalize_url(image)
+            except:
+                pass
+
+    # Strategy 2-6: Check img tag with various attributes
+    img_el = card.find('img')
+    if img_el:
+        # Order of preference: lazy-src, data-src, data-srcset, src
+        attrs_to_check = [
+            'data-lazy-src',
+            'data-src',
+            'data-srcset',
+            'src',
+        ]
+        for attr in attrs_to_check:
+            val = img_el.get(attr, '')
+            if val:
+                # For srcset, take first URL
+                first_url = val.split()[0] if ' ' in val else val
+                if is_valid_product_image(first_url):
+                    return normalize_url(first_url)
+
+    # Strategy 7: picture > source tags
+    picture = card.find('picture')
+    if picture:
+        for source in picture.find_all('source'):
+            srcset = source.get('srcset', '')
+            if srcset:
+                first_url = srcset.split()[0]
+                if is_valid_product_image(first_url):
+                    return normalize_url(first_url)
+
+    # Strategy 8: Meta tags in card (og:image, twitter:image)
+    for meta in card.find_all('meta'):
+        prop = meta.get('property', '') or meta.get('name', '')
+        if prop in ('og:image', 'twitter:image', 'og:image:url', 'twitter:image:src'):
+            content = meta.get('content', '')
+            if is_valid_product_image(content):
+                return normalize_url(content)
+
+    return None
+
+
 def extract_ml_from_name(name: str) -> Optional[int]:
     """Extract milliliters from product name."""
     patterns = [
@@ -501,11 +609,8 @@ def scrape_bagliore(query: str) -> List[PerfumeProduct]:
             # Calculate price per ml
             price_per_ml = price_ars / ml if ml else None
 
-            # Extract image URL
-            img_el = card.find('img')
-            image_url = img_el.get('src') or img_el.get('data-src') or img_el.get('data-srcset', '').split()[0] if img_el else None
-            if image_url and not image_url.startswith('http'):
-                image_url = 'https://bagliore.com.ar' + image_url if image_url.startswith('/') else 'https://bagliore.com.ar/' + image_url
+            # Extract image URL using robust helper
+            image_url = extract_product_image(card, 'https://bagliore.com.ar')
 
             # Filter: only keep products relevant to the search query
             if not is_relevant_product(title, query):
@@ -520,7 +625,7 @@ def scrape_bagliore(query: str) -> List[PerfumeProduct]:
                 url=product_url,
                 original_price_ars=original_price_ars,
                 discount_pct=discount_pct,
-                image_url=image_url if image_url else None
+                image_url=image_url
             ))
 
     except requests.RequestException as e:
@@ -760,11 +865,8 @@ def scrape_oasis(query: str) -> List[PerfumeProduct]:
             # Calculate price per ml
             price_per_ml = price_ars / ml if ml else None
 
-            # Extract image URL
-            img_el = card.find('img')
-            image_url = img_el.get('src') or img_el.get('data-src') or img_el.get('data-srcset', '').split()[0] if img_el else None
-            if image_url and not image_url.startswith('http'):
-                image_url = 'https://esenciasoasis.com' + image_url if image_url.startswith('/') else 'https://esenciasoasis.com/' + image_url
+            # Extract image URL using robust helper
+            image_url = extract_product_image(card, 'https://esenciasoasis.com')
 
             # Filter: only keep products relevant to the search query
             if not is_relevant_product(title, query):
@@ -779,7 +881,7 @@ def scrape_oasis(query: str) -> List[PerfumeProduct]:
                 url=product_url,
                 original_price_ars=original_price_ars,
                 discount_pct=discount_pct,
-                image_url=image_url if image_url else None
+                image_url=image_url
             ))
 
     except requests.RequestException as e:

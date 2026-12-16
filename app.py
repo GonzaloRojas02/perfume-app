@@ -910,7 +910,7 @@ def main():
         st.markdown('<div class="sidebar-section-title">Opciones</div>', unsafe_allow_html=True)
         hide_decants = st.checkbox("Ocultar decants", value=True, help="Oculta productos que contengan 'decant' en el nombre")
 
-    # Main search area - using form for Enter-key support
+    # Main search area - single search bar with form for Enter-key support
     st.markdown('<div class="search-bar-wrapper">', unsafe_allow_html=True)
     with st.form("search_form", clear_on_submit=False):
         st.markdown('<div class="search-form">', unsafe_allow_html=True)
@@ -920,9 +920,10 @@ def main():
             st.markdown('<div class="search-input-wrapper">', unsafe_allow_html=True)
             query = st.text_input(
                 "Buscar perfume",
-                value=st.session_state.last_query,
+                value=st.session_state.get("search_query", ""),
                 placeholder="Ej: Dior Sauvage, Bleu de Chanel, Acqua di Gio...",
-                label_visibility="collapsed"
+                label_visibility="collapsed",
+                key="search_query"
             )
             st.markdown('</div>', unsafe_allow_html=True)
 
@@ -935,11 +936,13 @@ def main():
     st.markdown('</div>', unsafe_allow_html=True)
 
     # Execute search when form submitted
-    if search_clicked and query.strip():
-        perform_search(query.strip(), stores)
-
-    elif search_clicked and not query.strip():
-        st.error("⚠️ Por favor ingresá un nombre de perfume para buscar.")
+    if search_clicked:
+        current_query = st.session_state.get("search_query", "").strip()
+        if current_query:
+            st.session_state.active_query = current_query
+            perform_search(current_query, stores)
+        else:
+            st.error("⚠️ Por favor ingresá un nombre de perfume para buscar.")
 
     # Render results from session_state whenever we have products
     # This runs on every rerun, so filters update instantly without re-scraping
