@@ -929,18 +929,16 @@ def main():
     if "filter_hide_decants" not in st.session_state:
         st.session_state.filter_hide_decants = True
 
-    # Top row: Hamburger button on the left, title centered
-    left_col, center_col, right_col = st.columns([2, 8, 2], gap="medium")
+    # Header row: hamburger button left, title centered
+    h_left, h_center, h_right = st.columns([1.5, 9, 1.5], gap="small")
 
-    with left_col:
-        # Hamburger button to toggle filter panel
+    with h_left:
         hamburger_label = "✕ Cerrar filtros" if st.session_state.filters_open else "☰ Filtros"
         if st.button(hamburger_label, key="toggle_filters_btn", use_container_width=True, help="Abrir/cerrar panel de filtros"):
             st.session_state.filters_open = not st.session_state.filters_open
             st.rerun()
 
-    with center_col:
-        # Header - centered
+    with h_center:
         st.markdown('''
 <div class="app-header">
     <h1 class="app-title">🌸 Perfume Price Comparison</h1>
@@ -948,59 +946,60 @@ def main():
 </div>
 ''', unsafe_allow_html=True)
 
-    # Main layout: filter panel + results area
+    # ===== MAIN LAYOUT =====
     if st.session_state.filters_open:
-        # Split layout: filters (1/4) | results (3/4)
-        col_filtros, col_resultados = st.columns([1, 3], gap="large")
+        # Split: filters (1/4.2) | results (3.2/4.2)
+        col_filtros, col_resultados = st.columns([1, 3.2], gap="large")
     else:
-        # Full width results, but we still need a placeholder for filters
-        col_filtros, col_resultados = st.columns([0.001, 3], gap="large")
+        # No columns - full width
+        col_filtros = None
+        col_resultados = st.container()
 
-    # ===== FILTER PANEL =====
-    with col_filtros:
-        if st.session_state.filters_open:
-            with st.container(border=True):
-                st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
+    # ===== FILTER PANEL (only when open) =====
+    if st.session_state.filters_open:
+        with col_filtros:
+            # Filter panel without extra container border - just the styled div
+            st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
 
-                st.markdown('<div class="sidebar-section-title">Tiendas</div>', unsafe_allow_html=True)
-                stores = st.multiselect(
-                    "Tiendas a buscar",
-                    options=ALL_STORES,
-                    default=st.session_state.filter_stores,
-                    help="Seleccioná una o más tiendas para comparar. Vacío = buscar en todas.",
-                    label_visibility="collapsed",
-                    key="filter_stores"
-                )
+            st.markdown('<div class="sidebar-section-title">Tiendas</div>', unsafe_allow_html=True)
+            stores = st.multiselect(
+                "Tiendas a buscar",
+                options=ALL_STORES,
+                default=st.session_state.filter_stores,
+                help="Seleccioná una o más tiendas para comparar. Vacío = buscar en todas.",
+                label_visibility="collapsed",
+                key="filter_stores"
+            )
 
-                st.markdown('<div class="sidebar-section-title">Orden</div>', unsafe_allow_html=True)
-                sort_by = st.selectbox(
-                    "Ordenar por",
-                    options=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"],
-                    index=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"].index(st.session_state.filter_sort_by),
-                    label_visibility="collapsed",
-                    key="filter_sort_by"
-                )
+            st.markdown('<div class="sidebar-section-title">Orden</div>', unsafe_allow_html=True)
+            sort_by = st.selectbox(
+                "Ordenar por",
+                options=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"],
+                index=["Precio (menor a mayor)", "Precio (mayor a menor)", "Precio por ml (menor a mayor)", "Tienda"].index(st.session_state.filter_sort_by),
+                label_visibility="collapsed",
+                key="filter_sort_by"
+            )
 
-                st.markdown('<div class="sidebar-section-title">Rango de precio</div>', unsafe_allow_html=True)
-                min_price = st.number_input("Precio mínimo (ARS)", min_value=0, value=st.session_state.filter_min_price, step=10000, label_visibility="collapsed", placeholder="Mínimo", key="filter_min_price")
-                max_price = st.number_input("Precio máximo (ARS)", min_value=0, value=st.session_state.filter_max_price, step=10000, label_visibility="collapsed", placeholder="Máximo", key="filter_max_price")
+            st.markdown('<div class="sidebar-section-title">Rango de precio</div>', unsafe_allow_html=True)
+            min_price = st.number_input("Precio mínimo (ARS)", min_value=0, value=st.session_state.filter_min_price, step=10000, label_visibility="collapsed", placeholder="Mínimo", key="filter_min_price")
+            max_price = st.number_input("Precio máximo (ARS)", min_value=0, value=st.session_state.filter_max_price, step=10000, label_visibility="collapsed", placeholder="Máximo", key="filter_max_price")
 
-                st.markdown('<div class="sidebar-section-title">Presentación</div>', unsafe_allow_html=True)
-                ml_options = ["Todas", "15 ml", "30 ml", "50 ml", "60 ml", "75 ml", "90 ml", "100 ml", "125 ml", "150 ml", "200 ml"]
-                selected_ml = st.selectbox("Filtrar por tamaño", options=ml_options, index=ml_options.index(st.session_state.filter_selected_ml), label_visibility="collapsed", key="filter_selected_ml")
+            st.markdown('<div class="sidebar-section-title">Presentación</div>', unsafe_allow_html=True)
+            ml_options = ["Todas", "15 ml", "30 ml", "50 ml", "60 ml", "75 ml", "90 ml", "100 ml", "125 ml", "150 ml", "200 ml"]
+            selected_ml = st.selectbox("Filtrar por tamaño", options=ml_options, index=ml_options.index(st.session_state.filter_selected_ml), label_visibility="collapsed", key="filter_selected_ml")
 
-                st.markdown('<div class="sidebar-section-title">Opciones</div>', unsafe_allow_html=True)
-                hide_decants = st.checkbox("Ocultar decants", value=st.session_state.filter_hide_decants, help="Oculta productos que contengan 'decant' en el nombre", key="filter_hide_decants")
+            st.markdown('<div class="sidebar-section-title">Opciones</div>', unsafe_allow_html=True)
+            hide_decants = st.checkbox("Ocultar decants", value=st.session_state.filter_hide_decants, help="Oculta productos que contengan 'decant' en el nombre", key="filter_hide_decants")
 
-                st.markdown('</div>', unsafe_allow_html=True)
-        else:
-            # Filters closed - use stored values
-            stores = st.session_state.filter_stores
-            sort_by = st.session_state.filter_sort_by
-            min_price = st.session_state.filter_min_price
-            max_price = st.session_state.filter_max_price
-            selected_ml = st.session_state.filter_selected_ml
-            hide_decants = st.session_state.filter_hide_decants
+            st.markdown('</div>', unsafe_allow_html=True)
+    else:
+        # Filters closed - use stored values
+        stores = st.session_state.filter_stores
+        sort_by = st.session_state.filter_sort_by
+        min_price = st.session_state.filter_min_price
+        max_price = st.session_state.filter_max_price
+        selected_ml = st.session_state.filter_selected_ml
+        hide_decants = st.session_state.filter_hide_decants
 
     # ===== RESULTS AREA =====
     with col_resultados:
@@ -1028,27 +1027,27 @@ def main():
 
         st.markdown('</div>', unsafe_allow_html=True)
 
-    # Execute search when form submitted
-    if search_clicked:
-        current_query = st.session_state.get("search_query", "").strip()
-        if current_query:
-            st.session_state.active_query = current_query
-            perform_search(current_query, stores)
-        else:
-            st.error("⚠️ Por favor ingresá un nombre de perfume para buscar.")
+        # Execute search when form submitted
+        if search_clicked:
+            current_query = st.session_state.get("search_query", "").strip()
+            if current_query:
+                st.session_state.active_query = current_query
+                perform_search(current_query, stores)
+            else:
+                st.error("⚠️ Por favor ingresá un nombre de perfume para buscar.")
 
-    # Render results from session_state whenever we have products
-    # This runs on every rerun, so filters update instantly without re-scraping
-    if st.session_state.raw_products:
-        filtered_products = apply_filters(
-            st.session_state.raw_products,
-            min_price,
-            max_price,
-            selected_ml,
-            hide_decants,
-            sort_by
-        )
-        render_results(filtered_products, len(st.session_state.raw_products), sort_by)
+        # Render results from session_state whenever we have products
+        # This runs on every rerun, so filters update instantly without re-scraping
+        if st.session_state.raw_products:
+            filtered_products = apply_filters(
+                st.session_state.raw_products,
+                min_price,
+                max_price,
+                selected_ml,
+                hide_decants,
+                sort_by
+            )
+            render_results(filtered_products, len(st.session_state.raw_products), sort_by)
 
     # Footer
     st.markdown("---")
